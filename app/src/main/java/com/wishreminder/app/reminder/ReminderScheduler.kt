@@ -5,32 +5,38 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import com.wishreminder.app.data.AppSettings
-import java.time.LocalDate
+import com.wishreminder.app.data.OccasionStore
 import java.time.LocalDateTime
 import java.time.ZoneId
 
 object ReminderScheduler {
-    const val ACTION_DAILY_CHECK = "com.wishreminder.app.DAILY_CHECK"
+    private const val ACTION_REMINDER = "com.wishreminder.app.REMINDER"
 
     fun canScheduleExact(context: Context): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
             context.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
 
-    /** Schedules the next daily check at the configured reminder time. */
+    /** Sets one alarm for the earliest upcoming reminder across all celebrations. */
     fun scheduleNext(context: Context) {
-        val s = AppSettings(context)
         val now = LocalDateTime.now()
-        var next = LocalDate.now().atTime(s.reminderHour, s.reminderMinute)
-        if (!next.isAfter(now)) next = next.plusDays(1)
-        val triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val today = now.toLocalDate()
+        val next = OccasionStore.load(context)
+            .flatMap { ReminderEngine.triggersFor(it, today) }
+            .map { it.at }
+            .filter { it.isAfter(now) }
+            .minOrNull()
 
         val pi = PendingIntent.getBroadcast(
             context, 1001,
-            Intent(context, ReminderReceiver::class.java).setAction(ACTION_DAILY_CHECK),
+            Intent(context, ReminderReceiver::class.java).setAction(ACTION_REMINDER),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         val am = context.getSystemService(AlarmManager::class.java)
+        if (next == null) {
+            am.cancel(pi)
+            return
+        }
+        val triggerAt = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         try {
             if (canScheduleExact(context)) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi)

@@ -16,6 +16,8 @@ object ContactImporter {
     fun import(context: Context): Int {
         val existing = OccasionStore.load(context)
         val keys = existing.map { key(it) }.toMutableSet()
+        val usedLines = existing.map { it.message }.toMutableList()
+        val settings = AppSettings(context)
         val added = mutableListOf<Occasion>()
         val cr = context.contentResolver
 
@@ -49,9 +51,14 @@ object ContactImporter {
                     day = parsed.day,
                     month = parsed.month,
                     year = parsed.year,
-                    message = type.defaultMessage,
+                    message = SweetLines.pickUnique(type, usedLines),
+                    beforeMinutes = settings.defaultBeforeMinutes,
+                    dayMinutes = settings.defaultDayMinutes,
                 )
-                if (keys.add(key(occasion))) added += occasion
+                if (keys.add(key(occasion))) {
+                    added += occasion
+                    usedLines += occasion.message
+                }
             }
         } finally {
             c.close()

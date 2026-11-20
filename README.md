@@ -3,13 +3,18 @@
 Android app that reminds you of birthdays and anniversaries and helps you send wishes.
 
 ## Features
-- Add birthdays / anniversaries (name, phone, date, optional year, custom wish message)
+- Elegant champagne-gold theme (dark & light), celebrations grouped **month by month**
+- Add birthdays / anniversaries (name, phone, date, optional year, profile photo)
 - Pick a person from phone contacts, or **import** all birthdays/anniversaries saved in contacts
-- Notifications **1 day before** and **on the day** at a configurable time (default 09:00)
-- **WhatsApp** button (list + notification) opens the chat with the wish pre-filled – just tap send
+- **Per-person alarm-style pop-ups**: 1/2/3/7 days before at your chosen time, and on the day at your chosen time
+- On the day: a full-screen **celebration pop-up** (confetti, photo, wish) – also over the lock screen
+- **Unique sweet lines** for each person, with "✨ Another sweet line"
+- **Memories**: save photos/collages per person, grouped by year; send a photo with the wish on WhatsApp
+- **WhatsApp** / **SMS** buttons open the chat with the wish pre-filled
 - **Auto SMS**: per person, the wish is sent automatically by SMS on the day
 - Message placeholders: `{name}`, `{years}` (e.g. 30), `{nth}` (e.g. 25th)
-- Survives reboot; missed checks (phone off) run when the phone/app starts
+- Survives reboot; missed pop-ups (phone off) are shown when the phone/app starts
+- Builds are signed with `app/wishreminder.keystore`, so new versions install as updates and keep your data
 
 ## Build (Android Studio)
 1. Install Android Studio (Koala 2024.1 or newer).

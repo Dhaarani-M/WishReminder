@@ -3,6 +3,7 @@ package com.wishreminder.app.reminder
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -11,7 +12,9 @@ import android.os.Build
 import android.telephony.SmsManager
 import android.widget.Toast
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.wishreminder.app.data.AppSettings
+import java.io.File
 
 object Messaging {
     private val whatsAppPackages = listOf("com.whatsapp", "com.whatsapp.w4b")
@@ -61,6 +64,34 @@ object Messaging {
         } catch (e: ActivityNotFoundException) {
             Toast.makeText(context, "No SMS app found", Toast.LENGTH_SHORT).show()
         }
+    }
+
+    /** Opens WhatsApp (straight to the person's chat where supported) with a photo and the wish. */
+    fun shareWithPhoto(context: Context, phone: String, message: String, photoPath: String) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", File(photoPath))
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/*"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_TEXT, message)
+            clipData = ClipData.newRawUri("", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (phone.isNotBlank()) {
+                val number = normalizePhone(phone, AppSettings(context).countryCode)
+                putExtra("jid", "$number@s.whatsapp.net")
+            }
+        }
+        val pkg = whatsAppPackages.firstOrNull { isInstalled(context, it) }
+        if (pkg != null) {
+            try {
+                context.startActivity(Intent(intent).setPackage(pkg))
+                return
+            } catch (e: ActivityNotFoundException) {
+                // fall through to the chooser
+            }
+        }
+        context.startActivity(
+            Intent.createChooser(intent, "Send wishes").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     }
 
     fun canSendSms(context: Context) =
